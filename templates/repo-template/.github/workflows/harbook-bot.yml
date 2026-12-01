@@ -1,0 +1,61 @@
+# Harbook Bot Integration
+# This workflow calls centralized workflows from Harbook-Bot repository
+
+name: Harbook Bot Integration
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# Prevent concurrent runs
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Code Quality Check
+  code-quality:
+    name: Code Quality
+    uses: Harbook/Harbook-Bot/.github/workflows/code-quality.yml@main
+    with:
+      language: python  # Change to your language
+      python-version: "3.12"
+    secrets:
+      HARBOOK_APP_ID: ${{ secrets.HARBOOK_APP_ID }}
+      HARBOOK_APP_PRIVATE_KEY: ${{ secrets.HARBOOK_APP_PRIVATE_KEY }}
+
+  # Security Scan
+  security-scan:
+    name: Security Scan
+    uses: Harbook/Harbook-Bot/.github/workflows/security-scan.yml@main
+    with:
+      dockerfile-path: "Dockerfile"
+      scan-image: true
+      image-name: "${{ github.event.repository.name }}"
+      severity: "HIGH,CRITICAL"
+      ignore-unfixed: true
+
+  # Auto Fix (Optional)
+  auto-fix:
+    name: Auto Fix
+    uses: Harbook/Harbook-Bot/.github/workflows/auto-fix.yml@main
+    with:
+      language: python  # Change to your language
+      branch-prefix: "harbook-bot/auto-fix"
+      labels: "automated pr, code quality"
+    secrets:
+      HARBOOK_APP_ID: ${{ secrets.HARBOOK_APP_ID }}
+      HARBOOK_APP_PRIVATE_KEY: ${{ secrets.HARBOOK_APP_PRIVATE_KEY }}
+
+  # Test Runner
+  tests:
+    name: Run Tests
+    needs: [code-quality]
+    uses: Harbook/Harbook-Bot/.github/workflows/test-runner.yml@main
+    with:
+      language: python  # Change to your language
+      test-command: "pytest -v tests/"
+      coverage: true
+      python-version: "3.12"

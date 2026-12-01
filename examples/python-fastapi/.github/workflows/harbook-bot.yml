@@ -1,0 +1,48 @@
+name: Harbook Bot Integration
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  code-quality:
+    name: Code Quality
+    uses: Harbook/Harbook-Bot/.github/workflows/code-quality.yml@main
+    with:
+      language: python
+      python-version: "3.12"
+    secrets:
+      HARBOOK_APP_ID: ${{ secrets.HARBOOK_APP_ID }}
+      HARBOOK_APP_PRIVATE_KEY: ${{ secrets.HARBOOK_APP_PRIVATE_KEY }}
+
+  security-scan:
+    name: Security Scan
+    uses: Harbook/Harbook-Bot/.github/workflows/security-scan.yml@main
+    with:
+      dockerfile-path: "Dockerfile"
+      scan-image: true
+      image-name: "python-fastapi-example"
+
+  auto-fix:
+    name: Auto Fix
+    uses: Harbook/Harbook-Bot/.github/workflows/auto-fix.yml@main
+    with:
+      language: python
+    secrets:
+      HARBOOK_APP_ID: ${{ secrets.HARBOOK_APP_ID }}
+      HARBOOK_APP_PRIVATE_KEY: ${{ secrets.HARBOOK_APP_PRIVATE_KEY }}
+
+  tests:
+    name: Run Tests
+    needs: [code-quality]
+    uses: Harbook/Harbook-Bot/.github/workflows/test-runner.yml@main
+    with:
+      language: python
+      test-command: "pytest -v tests/"
+      coverage: true
