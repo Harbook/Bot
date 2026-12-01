@@ -109,7 +109,7 @@ inputs:
 ```yaml
 - name: Set up {Language}
   if: inputs.language == '{language}'
-  uses: Harbook/Harbook-Bot/.github/actions/setup-{language}-env@main
+  uses: Harbook/Bot/.github/actions/setup-{language}-env@main
   with:
     {language}-version: ${{ inputs.{language}-version }}
 ```
@@ -173,7 +173,7 @@ Add test execution support in `test-runner.yml`.
 ```yaml
 - name: Set up {Language}
   if: inputs.language == '{language}'
-  uses: Harbook/Harbook-Bot/.github/actions/setup-{language}-env@main
+  uses: Harbook/Bot/.github/actions/setup-{language}-env@main
   with:
     {language}-version: ${{ inputs.{language}-version }}
 ```
@@ -267,7 +267,7 @@ case $LANGUAGE in
     ...
     {new-language})
         if [[ ! -f {config-file} ]]; then
-            curl -s "https://raw.githubusercontent.com/${ORG}/Harbook-Bot/main/config/{config-file}" -o {config-file}
+            curl -s "https://raw.githubusercontent.com/${ORG}/Bot/main/config/{config-file}" -o {config-file}
             log_success "Copied {config-file}"
         fi
         ;;

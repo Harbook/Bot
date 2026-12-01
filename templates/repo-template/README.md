@@ -140,7 +140,7 @@ This repository uses Harbook Bot for automated:
 - ✅ Test execution
 - ✅ Dependency updates
 
-See [Harbook Bot Documentation](https://github.com/Harbook/Harbook-Bot) for details.
+See [Harbook Bot Documentation](https://github.com/Harbook/Bot) for details.
 
 ## Deployment
 

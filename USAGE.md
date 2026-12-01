@@ -25,7 +25,7 @@ on:
 jobs:
   # Call Code Quality workflow
   code-quality:
-    uses: Harbook/Harbook-Bot/.github/workflows/code-quality.yml@main
+    uses: Harbook/Bot/.github/workflows/code-quality.yml@main
     with:
       language: python  # or: javascript, typescript, go, rust
     secrets:
@@ -34,14 +34,14 @@ jobs:
 
   # Call Security Scan workflow
   security-scan:
-    uses: Harbook/Harbook-Bot/.github/workflows/security-scan.yml@main
+    uses: Harbook/Bot/.github/workflows/security-scan.yml@main
     with:
       dockerfile-path: Dockerfile
       scan-image: true
 
   # Call Auto Fix workflow (optional)
   auto-fix:
-    uses: Harbook/Harbook-Bot/.github/workflows/auto-fix.yml@main
+    uses: Harbook/Bot/.github/workflows/auto-fix.yml@main
     with:
       language: python
     secrets:
@@ -50,7 +50,7 @@ jobs:
 
   # Call Test Runner workflow
   tests:
-    uses: Harbook/Harbook-Bot/.github/workflows/test-runner.yml@main
+    uses: Harbook/Bot/.github/workflows/test-runner.yml@main
     with:
       language: python
       test-command: pytest -v tests/

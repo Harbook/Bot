@@ -13,12 +13,7 @@ Harbook Bot provides reusable GitHub Actions workflows for:
 ## Architecture
 
 ```
-Harbook-Bot/ (this repo)
-├── Reusable Workflows (centralized logic)
-├── Configuration Files (standardized rules)
-└── Documentation
-
-Other Repositories
+ Repositories
 ├── .github/workflows/harbook-bot.yml
 └── Calls reusable workflows from Harbook-Bot
 ```

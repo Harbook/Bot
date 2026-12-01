@@ -48,7 +48,7 @@ jobs:
 
       - name: Generate Harbook Bot Token
         id: generate-token
-        uses: Harbook/Harbook-Bot/.github/actions/generate-bot-token@main
+        uses: Harbook/Bot/.github/actions/generate-bot-token@main
         with:
           app-id: ${{ secrets.HARBOOK_APP_ID }}
           private-key: ${{ secrets.HARBOOK_APP_PRIVATE_KEY }}

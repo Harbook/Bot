@@ -254,7 +254,7 @@ concurrency:
 
 **Symptoms**:
 ```
-Error: workflow not found: Harbook/Harbook-Bot/.github/workflows/code-quality.yml@main
+Error: workflow not found: Harbook/Bot/.github/workflows/code-quality.yml@main
 ```
 
 **Possible Causes & Solutions**:
@@ -269,7 +269,7 @@ The `main` branch must exist in Harbook-Bot repository.
 
 **Solution**: Verify branch exists:
 ```bash
-git ls-remote https://github.com/Harbook/Harbook-Bot.git
+git ls-remote https://github.com/Harbook/Bot.git
 ```
 
 **Cause 3: Workflow file doesn't have `workflow_call` trigger**

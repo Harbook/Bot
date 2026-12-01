@@ -43,7 +43,7 @@ jobs:
     name: API - Code Quality
     needs: detect-changes
     if: needs.detect-changes.outputs.api == 'true'
-    uses: Harbook/Harbook-Bot/.github/workflows/code-quality.yml@main
+    uses: Harbook/Bot/.github/workflows/code-quality.yml@main
     with:
       language: python
       python-version: "3.12"
@@ -55,7 +55,7 @@ jobs:
     name: API - Tests
     needs: [detect-changes, api-quality]
     if: needs.detect-changes.outputs.api == 'true'
-    uses: Harbook/Harbook-Bot/.github/workflows/test-runner.yml@main
+    uses: Harbook/Bot/.github/workflows/test-runner.yml@main
     with:
       language: python
       test-command: "cd services/api && pytest -v"
@@ -66,7 +66,7 @@ jobs:
     name: Frontend - Code Quality
     needs: detect-changes
     if: needs.detect-changes.outputs.frontend == 'true'
-    uses: Harbook/Harbook-Bot/.github/workflows/code-quality.yml@main
+    uses: Harbook/Bot/.github/workflows/code-quality.yml@main
     with:
       language: javascript
       node-version: "20"
@@ -79,7 +79,7 @@ jobs:
     name: Worker - Code Quality
     needs: detect-changes
     if: needs.detect-changes.outputs.worker == 'true'
-    uses: Harbook/Harbook-Bot/.github/workflows/code-quality.yml@main
+    uses: Harbook/Bot/.github/workflows/code-quality.yml@main
     with:
       language: go
     secrets:
@@ -90,7 +90,7 @@ jobs:
     name: Worker - Tests
     needs: [detect-changes, worker-quality]
     if: needs.detect-changes.outputs.worker == 'true'
-    uses: Harbook/Harbook-Bot/.github/workflows/test-runner.yml@main
+    uses: Harbook/Bot/.github/workflows/test-runner.yml@main
     with:
       language: go
       test-command: "cd services/worker && go test -v ./..."

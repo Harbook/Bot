@@ -16,7 +16,7 @@ We take security seriously. If you discover a security vulnerability, please fol
 
 Instead, use GitHub's private reporting feature:
 
-1. Go to [Security Advisories](https://github.com/Harbook/Harbook-Bot/security/advisories/new)
+1. Go to [Security Advisories](https://github.com/Harbook/Bot/security/advisories/new)
 2. Click "Report a vulnerability"
 3. Fill out the form with details
 

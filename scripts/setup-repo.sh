@@ -140,7 +140,7 @@ on:
 jobs:
   code-quality:
     name: Code Quality
-    uses: ${ORG}/Harbook-Bot/.github/workflows/code-quality.yml@main
+    uses: ${ORG}/Bot/.github/workflows/code-quality.yml@main
     with:
       language: ${LANGUAGE}
     secrets:
@@ -149,7 +149,7 @@ jobs:
 
   security-scan:
     name: Security Scan
-    uses: ${ORG}/Harbook-Bot/.github/workflows/security-scan.yml@main
+    uses: ${ORG}/Bot/.github/workflows/security-scan.yml@main
     with:
       dockerfile-path: "Dockerfile"
       scan-image: true
@@ -157,7 +157,7 @@ jobs:
 
   auto-fix:
     name: Auto Fix
-    uses: ${ORG}/Harbook-Bot/.github/workflows/auto-fix.yml@main
+    uses: ${ORG}/Bot/.github/workflows/auto-fix.yml@main
     with:
       language: ${LANGUAGE}
     secrets:
@@ -166,7 +166,7 @@ jobs:
 
   tests:
     name: Run Tests
-    uses: ${ORG}/Harbook-Bot/.github/workflows/test-runner.yml@main
+    uses: ${ORG}/Bot/.github/workflows/test-runner.yml@main
     with:
       language: ${LANGUAGE}
 EOF
@@ -180,7 +180,7 @@ copy_configs() {
     
     # Copy .editorconfig
     if [[ ! -f .editorconfig ]]; then
-        curl -s "https://raw.githubusercontent.com/${ORG}/Harbook-Bot/main/.editorconfig" -o .editorconfig
+        curl -s "https://raw.githubusercontent.com/${ORG}/Bot/main/.editorconfig" -o .editorconfig
         log_success "Copied .editorconfig"
     else
         log_warning ".editorconfig already exists, skipping"
@@ -190,17 +190,17 @@ copy_configs() {
     case $LANGUAGE in
         python)
             if [[ ! -f .ruff.toml ]]; then
-                curl -s "https://raw.githubusercontent.com/${ORG}/Harbook-Bot/main/config/ruff.toml" -o .ruff.toml
+                curl -s "https://raw.githubusercontent.com/${ORG}/Bot/main/config/ruff.toml" -o .ruff.toml
                 log_success "Copied ruff.toml"
             fi
             ;;
         javascript|typescript)
             if [[ ! -f eslint.config.js ]]; then
-                curl -s "https://raw.githubusercontent.com/${ORG}/Harbook-Bot/main/config/eslint.config.js" -o eslint.config.js
+                curl -s "https://raw.githubusercontent.com/${ORG}/Bot/main/config/eslint.config.js" -o eslint.config.js
                 log_success "Copied eslint.config.js"
             fi
             if [[ ! -f prettier.config.js ]]; then
-                curl -s "https://raw.githubusercontent.com/${ORG}/Harbook-Bot/main/config/prettier.config.js" -o prettier.config.js
+                curl -s "https://raw.githubusercontent.com/${ORG}/Bot/main/config/prettier.config.js" -o prettier.config.js
                 log_success "Copied prettier.config.js"
             fi
             ;;
@@ -283,7 +283,7 @@ Next Steps:
 2. Create a test PR to see the bot in action
 3. Monitor Actions: https://github.com/${ORG}/${REPO_NAME}/actions
 
-Documentation: https://github.com/${ORG}/Harbook-Bot/wiki
+Documentation: https://github.com/${ORG}/Bot/wiki
 
 EOF
 }

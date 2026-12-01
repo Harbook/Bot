@@ -164,7 +164,7 @@ concurrency:
 jobs:
   code-quality:
     name: Code Quality
-    uses: Harbook/Harbook-Bot/.github/workflows/code-quality.yml@main
+    uses: Harbook/Bot/.github/workflows/code-quality.yml@main
     with:
       language: ${LANGUAGE}
     secrets:
@@ -173,7 +173,7 @@ jobs:
 
   security-scan:
     name: Security Scan
-    uses: Harbook/Harbook-Bot/.github/workflows/security-scan.yml@main
+    uses: Harbook/Bot/.github/workflows/security-scan.yml@main
     with:
       dockerfile-path: \"Dockerfile\"
       scan-image: true
@@ -181,7 +181,7 @@ jobs:
 
   auto-fix:
     name: Auto Fix
-    uses: Harbook/Harbook-Bot/.github/workflows/auto-fix.yml@main
+    uses: Harbook/Bot/.github/workflows/auto-fix.yml@main
     with:
       language: ${LANGUAGE}
     secrets:
@@ -191,7 +191,7 @@ jobs:
   tests:
     name: Run Tests
     needs: [code-quality]
-    uses: Harbook/Harbook-Bot/.github/workflows/test-runner.yml@main
+    uses: Harbook/Bot/.github/workflows/test-runner.yml@main
     with:
       language: ${LANGUAGE}
 "

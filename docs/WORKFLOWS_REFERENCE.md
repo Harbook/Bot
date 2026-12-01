@@ -51,7 +51,7 @@ Harbook Bot provides 8 reusable workflows that can be called from any repository
 ```yaml
 jobs:
   code-quality:
-    uses: Harbook/Harbook-Bot/.github/workflows/code-quality.yml@main
+    uses: Harbook/Bot/.github/workflows/code-quality.yml@main
     with:
       language: python
       python-version: "3.12"
@@ -103,7 +103,7 @@ jobs:
 ```yaml
 jobs:
   security-scan:
-    uses: Harbook/Harbook-Bot/.github/workflows/security-scan.yml@main
+    uses: Harbook/Bot/.github/workflows/security-scan.yml@main
     with:
       dockerfile-path: "Dockerfile"
       scan-image: true
@@ -154,7 +154,7 @@ jobs:
 ```yaml
 jobs:
   auto-fix:
-    uses: Harbook/Harbook-Bot/.github/workflows/auto-fix.yml@main
+    uses: Harbook/Bot/.github/workflows/auto-fix.yml@main
     with:
       language: python
       branch-prefix: "harbook-bot/auto-fix"
@@ -209,7 +209,7 @@ jobs:
 ```yaml
 jobs:
   tests:
-    uses: Harbook/Harbook-Bot/.github/workflows/test-runner.yml@main
+    uses: Harbook/Bot/.github/workflows/test-runner.yml@main
     with:
       language: python
       test-command: "pytest -v tests/"
@@ -254,7 +254,7 @@ jobs:
 ```yaml
 jobs:
   docs:
-    uses: Harbook/Harbook-Bot/.github/workflows/documentation.yml@main
+    uses: Harbook/Bot/.github/workflows/documentation.yml@main
     with:
       generator: mkdocs
       deploy-github-pages: true
@@ -302,7 +302,7 @@ jobs:
 ```yaml
 jobs:
   release:
-    uses: Harbook/Harbook-Bot/.github/workflows/release.yml@main
+    uses: Harbook/Bot/.github/workflows/release.yml@main
     with:
       package-manager: pypi
       generate-changelog: true
@@ -342,7 +342,7 @@ jobs:
 ```yaml
 jobs:
   update-deps:
-    uses: Harbook/Harbook-Bot/.github/workflows/dependency-update.yml@main
+    uses: Harbook/Bot/.github/workflows/dependency-update.yml@main
     with:
       package-manager: npm
       update-strategy: minor
@@ -380,7 +380,7 @@ jobs:
 ```yaml
 jobs:
   infra-scan:
-    uses: Harbook/Harbook-Bot/.github/workflows/infrastructure-scan.yml@main
+    uses: Harbook/Bot/.github/workflows/infrastructure-scan.yml@main
     with:
       terraform-enabled: true
       kubernetes-enabled: true
@@ -403,24 +403,24 @@ on:
 
 jobs:
   code-quality:
-    uses: Harbook/Harbook-Bot/.github/workflows/code-quality.yml@main
+    uses: Harbook/Bot/.github/workflows/code-quality.yml@main
     with:
       language: python
     secrets: inherit
 
   security-scan:
-    uses: Harbook/Harbook-Bot/.github/workflows/security-scan.yml@main
+    uses: Harbook/Bot/.github/workflows/security-scan.yml@main
     with:
       scan-image: true
 
   auto-fix:
-    uses: Harbook/Harbook-Bot/.github/workflows/auto-fix.yml@main
+    uses: Harbook/Bot/.github/workflows/auto-fix.yml@main
     with:
       language: python
     secrets: inherit
 
   tests:
-    uses: Harbook/Harbook-Bot/.github/workflows/test-runner.yml@main
+    uses: Harbook/Bot/.github/workflows/test-runner.yml@main
     with:
       language: python
       coverage: true
@@ -428,7 +428,7 @@ jobs:
   docs:
     needs: [code-quality, tests]
     if: github.ref == 'refs/heads/main'
-    uses: Harbook/Harbook-Bot/.github/workflows/documentation.yml@main
+    uses: Harbook/Bot/.github/workflows/documentation.yml@main
     with:
       generator: mkdocs
       deploy-github-pages: true
@@ -436,7 +436,7 @@ jobs:
   release:
     needs: [code-quality, security-scan, tests]
     if: startsWith(github.ref, 'refs/tags/v')
-    uses: Harbook/Harbook-Bot/.github/workflows/release.yml@main
+    uses: Harbook/Bot/.github/workflows/release.yml@main
     with:
       package-manager: pypi
     secrets: inherit
@@ -448,14 +448,14 @@ jobs:
 jobs:
   code-quality:
     if: github.event_name == 'pull_request'
-    uses: Harbook/Harbook-Bot/.github/workflows/code-quality.yml@main
+    uses: Harbook/Bot/.github/workflows/code-quality.yml@main
     with:
       language: python
     secrets: inherit
 
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    uses: Harbook/Harbook-Bot/.github/workflows/release.yml@main
+    uses: Harbook/Bot/.github/workflows/release.yml@main
     with:
       package-manager: pypi
     secrets: inherit
@@ -469,7 +469,7 @@ jobs:
     strategy:
       matrix:
         language: [python, javascript, go]
-    uses: Harbook/Harbook-Bot/.github/workflows/test-runner.yml@main
+    uses: Harbook/Bot/.github/workflows/test-runner.yml@main
     with:
       language: ${{ matrix.language }}
 ```
@@ -501,13 +501,13 @@ jobs:
 
 ```yaml
 # Good - Pin to specific version
-uses: Harbook/Harbook-Bot/.github/workflows/code-quality.yml@v1.2.3
+uses: Harbook/Bot/.github/workflows/code-quality.yml@v1.2.3
 
 # Acceptable - Pin to branch
-uses: Harbook/Harbook-Bot/.github/workflows/code-quality.yml@main
+uses: Harbook/Bot/.github/workflows/code-quality.yml@main
 
 # Avoid - No version
-uses: Harbook/Harbook-Bot/.github/workflows/code-quality.yml
+uses: Harbook/Bot/.github/workflows/code-quality.yml
 ```
 
 ### 3. Use Concurrency Control
@@ -524,7 +524,7 @@ concurrency:
 jobs:
   test:
     timeout-minutes: 30
-    uses: Harbook/Harbook-Bot/.github/workflows/test-runner.yml@main
+    uses: Harbook/Bot/.github/workflows/test-runner.yml@main
     with:
       language: python
 ```

@@ -177,7 +177,7 @@ on:
 # Good - Centralized logic
 jobs:
   code-quality:
-    uses: Harbook/Harbook-Bot/.github/workflows/code-quality.yml@main
+    uses: Harbook/Bot/.github/workflows/code-quality.yml@main
     with:
       language: python
 
@@ -195,7 +195,7 @@ jobs:
 
 ```yaml
 # Good - Reusable setup
-- uses: Harbook/Harbook-Bot/.github/actions/setup-python-env@main
+- uses: Harbook/Bot/.github/actions/setup-python-env@main
   with:
     python-version: "3.12"
 
@@ -306,7 +306,7 @@ steps:
 ```yaml
 jobs:
   code-quality:
-    uses: Harbook/Harbook-Bot/.github/workflows/code-quality.yml@main
+    uses: Harbook/Bot/.github/workflows/code-quality.yml@main
     with:
       language: python
     secrets: inherit
@@ -338,7 +338,7 @@ jobs:
 ```yaml
 jobs:
   code-quality:
-    uses: Harbook/Harbook-Bot/.github/workflows/code-quality.yml@main
+    uses: Harbook/Bot/.github/workflows/code-quality.yml@main
     with:
       language: python
     secrets: inherit
@@ -348,7 +348,7 @@ jobs:
 ```yaml
 jobs:
   code-quality:
-    uses: Harbook/Harbook-Bot/.github/workflows/code-quality.yml@main
+    uses: Harbook/Bot/.github/workflows/code-quality.yml@main
     with:
       language: python
       python-version: "3.12"
@@ -373,7 +373,7 @@ Monitor:
 # Notify on failure
 - name: Notify on failure
   if: failure()
-  uses: Harbook/Harbook-Bot/.github/actions/notify@main
+  uses: Harbook/Bot/.github/actions/notify@main
   with:
     channel: slack
     status: failure

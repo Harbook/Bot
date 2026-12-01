@@ -48,8 +48,8 @@ By participating in this project, you agree to abide by our Code of Conduct.
 
 1. Clone your fork:
    ```bash
-   git clone https://github.com/YOUR-USERNAME/Harbook-Bot.git
-   cd Harbook-Bot
+   git clone https://github.com/YOUR-USERNAME/Bot.git
+   cd Bot
    ```
 
 2. Create a branch:
@@ -114,7 +114,7 @@ Before submitting:
 
 ## Getting Help
 
-- Check existing [issues](https://github.com/Harbook/Harbook-Bot/issues)
+- Check existing [issues](https://github.com/Harbook/Bot/issues)
 - Read the [documentation](USAGE.md)
 - Contact the Harbook engineering team
 
