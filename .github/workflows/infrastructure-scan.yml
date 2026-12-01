@@ -1,45 +1,69 @@
+
+# ============================================================================
+# Harbook Bot - Infrastructure Security Scan
+# ============================================================================
+# Optional security scanning for:
+# - Terraform
+# - Kubernetes
+# - AWS CloudFormation
+# - Helm Charts
+# ============================================================================
+
 name: Infrastructure Scan
 
 on:
   workflow_call:
     inputs:
       terraform-enabled:
-        description: 'Scan Terraform files'
+        description: "Scan Terraform files"
         required: false
         type: boolean
         default: false
+
       kubernetes-enabled:
-        description: 'Scan Kubernetes manifests'
+        description: "Scan Kubernetes manifests"
         required: false
         type: boolean
         default: false
+
       cloudformation-enabled:
-        description: 'Scan CloudFormation templates'
+        description: "Scan CloudFormation templates"
         required: false
         type: boolean
         default: false
+
       helm-enabled:
-        description: 'Scan Helm charts'
+        description: "Scan Helm charts"
         required: false
         type: boolean
         default: false
+
       severity:
-        description: 'Severity levels to check'
+        description: "Severity levels to check"
         required: false
         type: string
-        default: 'HIGH,CRITICAL'
+        default: "HIGH,CRITICAL"
+
       exit-code:
-        description: 'Exit code on findings'
+        description: "Exit code on findings"
         required: false
         type: string
-        default: '1'
+        default: "1"
+
+permissions:
+  contents: read
 
 jobs:
+
+  # ==========================================================================
+  # JOB 1: Terraform Security Scan
+  # ==========================================================================
   terraform-scan:
     name: Terraform Security Scan
-    if: inputs.terraform-enabled
+    if: ${{ inputs.terraform-enabled }}
     runs-on: ubuntu-latest
-    
+    timeout-minutes: 15
+
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -48,21 +72,25 @@ jobs:
         uses: aquasecurity/tfsec-action@v1.0.3
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          soft_fail: false
+          soft_fail: ${{ inputs.exit-code == '0' }}
 
-      - name: Run checkov
+      - name: Run Checkov
         uses: bridgecrewio/checkov-action@v12
         with:
           directory: .
           framework: terraform
-          soft_fail: false
+          soft_fail: ${{ inputs.exit-code == '0' }}
           output_format: cli
 
+  # ==========================================================================
+  # JOB 2: Kubernetes Security Scan
+  # ==========================================================================
   kubernetes-scan:
     name: Kubernetes Security Scan
-    if: inputs.kubernetes-enabled
+    if: ${{ inputs.kubernetes-enabled }}
     runs-on: ubuntu-latest
-    
+    timeout-minutes: 15
+
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -74,16 +102,20 @@ jobs:
           ignore: 'pod-networkpolicy,container-security-context'
 
       - name: Run Polaris
-        uses:FairwindsOps/polaris-action@main
+        uses: FairwindsOps/polaris-action@main
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           config: polaris.yaml
 
+  # ==========================================================================
+  # JOB 3: CloudFormation Security Scan
+  # ==========================================================================
   cloudformation-scan:
     name: CloudFormation Security Scan
-    if: inputs.cloudformation-enabled
+    if: ${{ inputs.cloudformation-enabled }}
     runs-on: ubuntu-latest
-    
+    timeout-minutes: 15
+
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -93,18 +125,22 @@ jobs:
         with:
           args: "**/*.yaml **/*.yml **/*.json"
 
-      - name: Run checkov
+      - name: Run Checkov
         uses: bridgecrewio/checkov-action@v12
         with:
           directory: .
           framework: cloudformation
-          soft_fail: false
+          soft_fail: ${{ inputs.exit-code == '0' }}
 
+  # ==========================================================================
+  # JOB 4: Helm Security Scan
+  # ==========================================================================
   helm-scan:
     name: Helm Security Scan
-    if: inputs.helm-enabled
+    if: ${{ inputs.helm-enabled }}
     runs-on: ubuntu-latest
-    
+    timeout-minutes: 15
+
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -114,14 +150,63 @@ jobs:
         with:
           version: v3.14.0
 
-      - name: Run helm lint
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+
+      - name: Install kube-score
         run: |
-          for chart in $(find . -name Chart.yaml -exec dirname {} \;); do
-            helm lint "$chart"
+          go install github.com/zegl/kube-score/cmd/kube-score@latest
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+
+      - name: Run Helm Lint
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          mapfile -d '' charts < <(
+            find . -name Chart.yaml -not -path '*/.git/*' \
+              -print0
+          )
+
+          if [ "${#charts[@]}" -eq 0 ]; then
+            echo "No Helm charts found. Skipping."
+            exit 0
+          fi
+
+          for chart_file in "${charts[@]}"; do
+            chart_dir="$(dirname "$chart_file")"
+            echo "Linting: $chart_dir"
+            helm lint "$chart_dir"
           done
 
-      - name: Run kube-score on Helm templates
+      - name: Run kube-score on Helm Templates
+        shell: bash
         run: |
-          for chart in $(find . -name Chart.yaml -exec dirname {} \;); do
-            helm template "$chart" | kube-score score -
+          set -euo pipefail
+
+          mapfile -d '' charts < <(
+            find . -name Chart.yaml -not -path '*/.git/*' \
+              -print0
+          )
+
+          if [ "${#charts[@]}" -eq 0 ]; then
+            echo "No Helm charts found. Skipping."
+            exit 0
+          fi
+
+          for chart_file in "${charts[@]}"; do
+            chart_dir="$(dirname "$chart_file")"
+
+            echo "Scanning Helm templates: $chart_dir"
+
+            helm template harbook-scan "$chart_dir" \
+              > /tmp/helm-rendered.yaml
+
+            if [ -s /tmp/helm-rendered.yaml ]; then
+              kube-score score /tmp/helm-rendered.yaml
+            else
+              echo "No rendered manifests found in $chart_dir"
+            fi
           done
