@@ -1,0 +1,96 @@
+name: Harbook Bot Monorepo Integration
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Detect which services changed
+  detect-changes:
+    name: Detect Changed Services
+    runs-on: ubuntu-latest
+    outputs:
+      api: ${{ steps.filter.outputs.api }}
+      frontend: ${{ steps.filter.outputs.frontend }}
+      worker: ${{ steps.filter.outputs.worker }}
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Detect Changes
+        uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            api:
+              - 'services/api/**'
+              - 'packages/shared/**'
+            frontend:
+              - 'services/frontend/**'
+              - 'packages/shared/**'
+            worker:
+              - 'services/worker/**'
+              - 'packages/shared/**'
+
+  # Python API checks
+  api-quality:
+    name: API - Code Quality
+    needs: detect-changes
+    if: needs.detect-changes.outputs.api == 'true'
+    uses: Harbook/Harbook-Bot/.github/workflows/code-quality.yml@main
+    with:
+      language: python
+      python-version: "3.12"
+    secrets:
+      HARBOOK_APP_ID: ${{ secrets.HARBOOK_APP_ID }}
+      HARBOOK_APP_PRIVATE_KEY: ${{ secrets.HARBOOK_APP_PRIVATE_KEY }}
+
+  api-tests:
+    name: API - Tests
+    needs: [detect-changes, api-quality]
+    if: needs.detect-changes.outputs.api == 'true'
+    uses: Harbook/Harbook-Bot/.github/workflows/test-runner.yml@main
+    with:
+      language: python
+      test-command: "cd services/api && pytest -v"
+      coverage: true
+
+  # Frontend checks
+  frontend-quality:
+    name: Frontend - Code Quality
+    needs: detect-changes
+    if: needs.detect-changes.outputs.frontend == 'true'
+    uses: Harbook/Harbook-Bot/.github/workflows/code-quality.yml@main
+    with:
+      language: javascript
+      node-version: "20"
+    secrets:
+      HARBOOK_APP_ID: ${{ secrets.HARBOOK_APP_ID }}
+      HARBOOK_APP_PRIVATE_KEY: ${{ secrets.HARBOOK_APP_PRIVATE_KEY }}
+
+  # Go Worker checks
+  worker-quality:
+    name: Worker - Code Quality
+    needs: detect-changes
+    if: needs.detect-changes.outputs.worker == 'true'
+    uses: Harbook/Harbook-Bot/.github/workflows/code-quality.yml@main
+    with:
+      language: go
+    secrets:
+      HARBOOK_APP_ID: ${{ secrets.HARBOOK_APP_ID }}
+      HARBOOK_APP_PRIVATE_KEY: ${{ secrets.HARBOOK_APP_PRIVATE_KEY }}
+
+  worker-tests:
+    name: Worker - Tests
+    needs: [detect-changes, worker-quality]
+    if: needs.detect-changes.outputs.worker == 'true'
+    uses: Harbook/Harbook-Bot/.github/workflows/test-runner.yml@main
+    with:
+      language: go
+      test-command: "cd services/worker && go test -v ./..."

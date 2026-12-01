@@ -1,0 +1,165 @@
+name: Harbook Bot Self-Validation
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/**'
+      - '.github/actions/**'
+      - 'config/**'
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/**'
+      - '.github/actions/**'
+      - 'config/**'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-workflows:
+    name: Validate Workflow Syntax
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Install actionlint
+        run: |
+          curl -sL https://raw.githubusercontent.com/rhysd/actionlint/main/scripts/download-actionlint.bash | bash -s -- latest
+          sudo mv actionlint /usr/local/bin/
+
+      - name: Validate All Workflows
+        run: |
+          echo "Validating reusable workflows..."
+          actionlint .github/workflows/code-quality.yml
+          actionlint .github/workflows/security-scan.yml
+          actionlint .github/workflows/auto-fix.yml
+          actionlint .github/workflows/test-runner.yml
+          actionlint .github/workflows/documentation.yml
+          actionlint .github/workflows/release.yml
+          actionlint .github/workflows/dependency-update.yml
+          actionlint .github/workflows/infrastructure-scan.yml
+          echo "All workflows are valid!"
+
+  validate-actions:
+    name: Validate Composite Actions
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Validate Action Files
+        run: |
+          echo "Validating composite actions..."
+          for action_file in .github/actions/*/action.yml; do
+            echo "Checking: $action_file"
+            if ! python3 -c "import yaml; yaml.safe_load(open('$action_file'))"; then
+              echo "Invalid YAML: $action_file"
+              exit 1
+            fi
+          done
+          echo "All composite actions are valid!"
+
+  validate-configs:
+    name: Validate Configuration Files
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Validate TOML Files
+        run: |
+          pip install toml
+          python3 -c "
+          import toml
+          import sys
+          try:
+              toml.load('config/ruff.toml')
+              print('ruff.toml is valid')
+          except Exception as e:
+              print(f'Invalid ruff.toml: {e}')
+              sys.exit(1)
+          "
+
+      - name: Validate YAML Files
+        run: |
+          pip install pyyaml
+          python3 -c "
+          import yaml
+          import sys
+          files = ['config/trivy.yaml', 'config/security-rules.yaml']
+          for f in files:
+              try:
+                  yaml.safe_load(open(f))
+                  print(f'{f} is valid')
+              except Exception as e:
+                  print(f'Invalid {f}: {e}')
+                  sys.exit(1)
+          "
+
+      - name: Validate JSON Files
+        run: |
+          python3 -c "
+          import json
+          import sys
+          files = ['config/renovate.json']
+          for f in files:
+              try:
+                  json.load(open(f))
+                  print(f'{f} is valid')
+              except Exception as e:
+                  print(f'Invalid {f}: {e}')
+                  sys.exit(1)
+          "
+
+      - name: Validate JavaScript Configs
+        run: |
+          node --check config/eslint.config.js
+          node --check config/prettier.config.js
+          node --check config/commitlint.config.js
+          echo "All JavaScript configs are valid!"
+
+  test-auto-fix-fixture:
+    name: Test Auto-Fix with Python Fixture
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install Ruff
+        run: pip install ruff
+
+      - name: Verify Fixture Has Issues
+        run: |
+          echo "Checking that the Python fixture has detectable issues..."
+          cd tests/fixtures/python-sample
+          if ruff check . --config ../../../config/ruff.toml; then
+            echo "ERROR: Fixture should have linting issues but none were found!"
+            exit 1
+          else
+            echo "SUCCESS: Fixture has detectable issues as expected."
+          fi
+
+      - name: Verify Auto-Fix Works
+        run: |
+          echo "Testing that auto-fix resolves the issues..."
+          cd tests/fixtures/python-sample
+          cp main.py main.py.bak
+          ruff check --fix . --config ../../../config/ruff.toml || true
+          ruff format . --config ../../../config/ruff.toml
+          if diff -q main.py main.py.bak > /dev/null; then
+            echo "ERROR: Auto-fix did not modify the file!"
+            exit 1
+          else
+            echo "SUCCESS: Auto-fix modified the file as expected."
+          fi
+          mv main.py.bak main.py

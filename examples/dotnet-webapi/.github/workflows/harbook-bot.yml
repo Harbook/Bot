@@ -1,0 +1,38 @@
+name: Harbook Bot Integration
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  code-quality:
+    name: Code Quality
+    uses: Harbook/Harbook-Bot/.github/workflows/code-quality.yml@main
+    with:
+      language: csharp
+    secrets:
+      HARBOOK_APP_ID: ${{ secrets.HARBOOK_APP_ID }}
+      HARBOOK_APP_PRIVATE_KEY: ${{ secrets.HARBOOK_APP_PRIVATE_KEY }}
+
+  security-scan:
+    name: Security Scan
+    uses: Harbook/Harbook-Bot/.github/workflows/security-scan.yml@main
+    with:
+      dockerfile-path: "Dockerfile"
+      scan-image: true
+      image-name: "dotnet-webapi-example"
+
+  tests:
+    name: Run Tests
+    needs: [code-quality]
+    uses: Harbook/Harbook-Bot/.github/workflows/test-runner.yml@main
+    with:
+      language: csharp
+      test-command: "dotnet test"
+      coverage: true
