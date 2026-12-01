@@ -1,0 +1,125 @@
+name: Code Quality Check
+
+on:
+  workflow_call:
+    inputs:
+      language:
+        description: 'Programming language (python, javascript, typescript, go, rust)'
+        required: false
+        type: string
+        default: 'python'
+      python-version:
+        description: 'Python version'
+        required: false
+        type: string
+        default: '3.12'
+      node-version:
+        description: 'Node.js version'
+        required: false
+        type: string
+        default: '20'
+      ruff-config-path:
+        description: 'Path to ruff configuration file'
+        required: false
+        type: string
+        default: 'config/ruff.toml'
+    secrets:
+      HARBOOK_APP_ID:
+        required: false
+      HARBOOK_APP_PRIVATE_KEY:
+        required: false
+
+jobs:
+  quality-check:
+    name: Code Quality - ${{ inputs.language }}
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      # Python Quality Check
+      - name: Set up Python
+        if: inputs.language == 'python'
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ inputs.python-version }}
+          cache: pip
+
+      - name: Install Python Dependencies
+        if: inputs.language == 'python'
+        run: |
+          python -m pip install --upgrade pip
+          pip install ruff
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+
+      - name: Run Ruff Linter
+        if: inputs.language == 'python'
+        run: |
+          ruff check . --config ${{ inputs.ruff-config-path }}
+
+      - name: Run Ruff Formatter Check
+        if: inputs.language == 'python'
+        run: |
+          ruff format --check . --config ${{ inputs.ruff-config-path }}
+
+      # JavaScript/TypeScript Quality Check
+      - name: Set up Node.js
+        if: inputs.language == 'javascript' || inputs.language == 'typescript'
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node-version }}
+          cache: 'npm'
+
+      - name: Install Node.js Dependencies
+        if: inputs.language == 'javascript' || inputs.language == 'typescript'
+        run: npm ci
+
+      - name: Run ESLint
+        if: inputs.language == 'javascript' || inputs.language == 'typescript'
+        run: npm run lint
+
+      - name: Run Prettier Check
+        if: inputs.language == 'javascript' || inputs.language == 'typescript'
+        run: npm run format:check
+
+      - name: Run TypeScript Type Check
+        if: inputs.language == 'typescript'
+        run: npm run type-check || npx tsc --noEmit
+
+      # Go Quality Check
+      - name: Set up Go
+        if: inputs.language == 'go'
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+
+      - name: Run gofmt
+        if: inputs.language == 'go'
+        run: |
+          if [ "$(gofmt -l . | wc -l)" -gt 0 ]; then
+            echo "Code is not formatted with gofmt"
+            gofmt -l .
+            exit 1
+          fi
+
+      - name: Run golangci-lint
+        if: inputs.language == 'go'
+        uses: golangci/golangci-lint-action@v4
+        with:
+          version: latest
+
+      # Rust Quality Check
+      - name: Set up Rust
+        if: inputs.language == 'rust'
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Run cargo fmt
+        if: inputs.language == 'rust'
+        run: cargo fmt -- --check
+
+      - name: Run cargo clippy
+        if: inputs.language == 'rust'
+        run: cargo clippy -- -D warnings

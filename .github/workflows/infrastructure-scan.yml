@@ -1,0 +1,127 @@
+name: Infrastructure Scan
+
+on:
+  workflow_call:
+    inputs:
+      terraform-enabled:
+        description: 'Scan Terraform files'
+        required: false
+        type: boolean
+        default: false
+      kubernetes-enabled:
+        description: 'Scan Kubernetes manifests'
+        required: false
+        type: boolean
+        default: false
+      cloudformation-enabled:
+        description: 'Scan CloudFormation templates'
+        required: false
+        type: boolean
+        default: false
+      helm-enabled:
+        description: 'Scan Helm charts'
+        required: false
+        type: boolean
+        default: false
+      severity:
+        description: 'Severity levels to check'
+        required: false
+        type: string
+        default: 'HIGH,CRITICAL'
+      exit-code:
+        description: 'Exit code on findings'
+        required: false
+        type: string
+        default: '1'
+
+jobs:
+  terraform-scan:
+    name: Terraform Security Scan
+    if: inputs.terraform-enabled
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Run tfsec
+        uses: aquasecurity/tfsec-action@v1.0.3
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          soft_fail: false
+
+      - name: Run checkov
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: .
+          framework: terraform
+          soft_fail: false
+          output_format: cli
+
+  kubernetes-scan:
+    name: Kubernetes Security Scan
+    if: inputs.kubernetes-enabled
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Run kube-score
+        uses: orkenstjarna/kube-score-action@v1
+        with:
+          files: '**/*.yaml **/*.yml'
+          ignore: 'pod-networkpolicy,container-security-context'
+
+      - name: Run Polaris
+        uses:FairwindsOps/polaris-action@main
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          config: polaris.yaml
+
+  cloudformation-scan:
+    name: CloudFormation Security Scan
+    if: inputs.cloudformation-enabled
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Run cfn-lint
+        uses: scottbrenner/cfn-lint-action@v2
+        with:
+          args: "**/*.yaml **/*.yml **/*.json"
+
+      - name: Run checkov
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: .
+          framework: cloudformation
+          soft_fail: false
+
+  helm-scan:
+    name: Helm Security Scan
+    if: inputs.helm-enabled
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: v3.14.0
+
+      - name: Run helm lint
+        run: |
+          for chart in $(find . -name Chart.yaml -exec dirname {} \;); do
+            helm lint "$chart"
+          done
+
+      - name: Run kube-score on Helm templates
+        run: |
+          for chart in $(find . -name Chart.yaml -exec dirname {} \;); do
+            helm template "$chart" | kube-score score -
+          done

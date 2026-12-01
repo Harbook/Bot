@@ -1,0 +1,65 @@
+name: 'Setup Node.js Environment'
+description: 'Sets up Node.js with caching and common dependencies'
+
+inputs:
+  node-version:
+    description: 'Node.js version'
+    required: false
+    default: '20'
+  package-manager:
+    description: 'Package manager (npm, yarn, pnpm)'
+    required: false
+    default: 'npm'
+  registry-url:
+    description: 'Optional registry URL'
+    required: false
+    default: ''
+
+outputs:
+  cache-hit:
+    description: 'Whether cache was hit'
+    value: ${{ steps.setup-node.outputs.cache-hit }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Detect package manager
+      id: detect-pm
+      shell: bash
+      run: |
+        if [ -f "yarn.lock" ]; then
+          echo "manager=yarn" >> $GITHUB_OUTPUT
+          echo "cache-dir=$(yarn cache dir)" >> $GITHUB_OUTPUT
+        elif [ -f "pnpm-lock.yaml" ]; then
+          echo "manager=pnpm" >> $GITHUB_OUTPUT
+          echo "cache-dir=$(pnpm store path --silent)" >> $GITHUB_OUTPUT
+        else
+          echo "manager=npm" >> $GITHUB_OUTPUT
+          echo "cache-dir=~/.npm" >> $GITHUB_OUTPUT
+        fi
+
+    - name: Set up Node.js
+      id: setup-node
+      uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+        cache: ${{ steps.detect-pm.outputs.manager }}
+        registry-url: ${{ inputs.registry-url }}
+
+    - name: Install dependencies
+      shell: bash
+      run: |
+        case "${{ steps.detect-pm.outputs.manager }}" in
+          yarn) yarn install --frozen-lockfile ;;
+          pnpm) pnpm install --frozen-lockfile ;;
+          npm) npm ci ;;
+        esac
+
+    - name: Install common tools
+      shell: bash
+      run: |
+        case "${{ steps.detect-pm.outputs.manager }}" in
+          yarn) yarn add -D eslint prettier typescript ;;
+          pnpm) pnpm add -D eslint prettier typescript ;;
+          npm) npm install -D eslint prettier typescript ;;
+        esac

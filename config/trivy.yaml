@@ -1,0 +1,65 @@
+# Trivy configuration for security scanning
+# Documentation: https://aquasecurity.github.io/trivy/latest/docs/configuration/config-file/
+
+# Cache directory
+cache:
+  dir: ".trivy/cache"
+
+# Exit code when vulnerabilities are found
+exit-code: 1
+
+# Severity levels to report
+severity:
+  - HIGH
+  - CRITICAL
+
+# Ignore unfixed vulnerabilities
+ignore-unfixed: true
+
+# Scan options
+scan:
+  # Security checks to perform
+  scanners:
+    - vuln
+    - misconfig
+    - secret
+  
+  # Skip directories
+  skip-dirs:
+    - node_modules
+    - .git
+    - .venv
+    - venv
+    - __pycache__
+  
+  # Skip files
+  skip-files:
+    - "*.md"
+    - "*.txt"
+    - "LICENSE"
+
+# Vulnerability scanning
+vulnerability:
+  # Ignore specific vulnerabilities
+  ignore-unfixed: true
+  
+  # Vulnerability types
+  type:
+    - os
+    - library
+
+# Misconfiguration scanning
+misconfiguration:
+  # Include non-default policies
+  include-non-failures: false
+
+# Secret scanning
+secret:
+  # Enable secret scanning
+  enabled: true
+
+# Report format
+format: table
+
+# Output file (optional)
+# output: trivy-report.txt

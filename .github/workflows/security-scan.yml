@@ -1,0 +1,76 @@
+name: Security Scan
+
+on:
+  workflow_call:
+    inputs:
+      dockerfile-path:
+        description: 'Path to Dockerfile'
+        required: false
+        type: string
+        default: 'Dockerfile'
+      scan-image:
+        description: 'Build and scan Docker image'
+        required: false
+        type: boolean
+        default: true
+      image-name:
+        description: 'Docker image name'
+        required: false
+        type: string
+        default: 'app'
+      severity:
+        description: 'Severity levels to check (comma-separated)'
+        required: false
+        type: string
+        default: 'HIGH,CRITICAL'
+      ignore-unfixed:
+        description: 'Ignore unfixed vulnerabilities'
+        required: false
+        type: boolean
+        default: true
+      exit-code:
+        description: 'Exit code on findings'
+        required: false
+        type: string
+        default: '1'
+
+jobs:
+  security-scan:
+    name: Security Analysis
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Run Hadolint (Dockerfile Check)
+        if: inputs.dockerfile-path != ''
+        uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: ${{ inputs.dockerfile-path }}
+          failure-threshold: warning
+
+      - name: Trivy - File System Scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,misconfig,secret
+          severity: ${{ inputs.severity }}
+          ignore-unfixed: ${{ inputs.ignore-unfixed }}
+          exit-code: ${{ inputs.exit-code }}
+
+      - name: Build Docker Image
+        if: inputs.scan-image
+        run: |
+          docker build -t ${{ inputs.image-name }}:${{ github.sha }} -f ${{ inputs.dockerfile-path }} .
+
+      - name: Trivy - Docker Image Scan
+        if: inputs.scan-image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          scan-type: image
+          image-ref: ${{ inputs.image-name }}:${{ github.sha }}
+          severity: ${{ inputs.severity }}
+          ignore-unfixed: ${{ inputs.ignore-unfixed }}
+          exit-code: ${{ inputs.exit-code }}

@@ -1,0 +1,115 @@
+name: Documentation
+
+on:
+  workflow_call:
+    inputs:
+      generator:
+        description: 'Documentation generator (mkdocs, sphinx, typedoc, javadoc)'
+        required: false
+        type: string
+        default: 'mkdocs'
+      output-dir:
+        description: 'Output directory for generated docs'
+        required: false
+        type: string
+        default: 'site'
+      deploy-github-pages:
+        description: 'Deploy to GitHub Pages'
+        required: false
+        type: boolean
+        default: false
+      python-version:
+        description: 'Python version (for mkdocs/sphinx)'
+        required: false
+        type: string
+        default: '3.12'
+      node-version:
+        description: 'Node.js version (for typedoc)'
+        required: false
+        type: string
+        default: '20'
+
+jobs:
+  build-docs:
+    name: Build Documentation
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # MkDocs (Python)
+      - name: Set up Python
+        if: inputs.generator == 'mkdocs' || inputs.generator == 'sphinx'
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ inputs.python-version }}
+          cache: pip
+
+      - name: Install MkDocs
+        if: inputs.generator == 'mkdocs'
+        run: pip install mkdocs mkdocs-material mkdocstrings[python]
+
+      - name: Install Sphinx
+        if: inputs.generator == 'sphinx'
+        run: pip install sphinx sphinx-rtd-theme sphinx-autodoc-typehints
+
+      - name: Build with MkDocs
+        if: inputs.generator == 'mkdocs'
+        run: mkdocs build --strict
+
+      - name: Build with Sphinx
+        if: inputs.generator == 'sphinx'
+        run: sphinx-build -b html docs/ ${{ inputs.output-dir }}
+
+      # TypeDoc (TypeScript)
+      - name: Set up Node.js
+        if: inputs.generator == 'typedoc'
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node-version }}
+          cache: 'npm'
+
+      - name: Install dependencies
+        if: inputs.generator == 'typedoc'
+        run: npm ci
+
+      - name: Install TypeDoc
+        if: inputs.generator == 'typedoc'
+        run: npm install -D typedoc typedoc-plugin-markdown
+
+      - name: Build with TypeDoc
+        if: inputs.generator == 'typedoc'
+        run: npx typedoc --out ${{ inputs.output-dir }} src/
+
+      # Javadoc (Java)
+      - name: Set up JDK
+        if: inputs.generator == 'javadoc'
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Build with Javadoc
+        if: inputs.generator == 'javadoc'
+        run: mvn javadoc:javadoc
+
+      # Upload artifact
+      - name: Upload Documentation Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: documentation
+          path: ${{ inputs.output-dir }}
+          retention-days: 30
+
+      # Deploy to GitHub Pages
+      - name: Deploy to GitHub Pages
+        if: inputs.deploy-github-pages && github.ref == 'refs/heads/main'
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ${{ inputs.output-dir }}
+          keep_files: false

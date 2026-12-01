@@ -1,0 +1,90 @@
+# Custom security rules for Harbook repositories
+# These rules extend the default security scanning
+
+# Dependency security policies
+dependency-security:
+  # Block dependencies with known critical vulnerabilities
+  block-critical: true
+  
+  # Maximum allowed age for dependencies (days)
+  max-age-days: 365
+  
+  # Require license compatibility check
+  license-check: true
+  
+  # Allowed licenses (SPDX identifiers)
+  allowed-licenses:
+    - MIT
+    - Apache-2.0
+    - BSD-2-Clause
+    - BSD-3-Clause
+    - ISC
+    - Python-2.0
+    - Unlicense
+
+# Secret detection rules
+secret-detection:
+  # Patterns to detect
+  patterns:
+    - name: "AWS Access Key"
+      pattern: "AKIA[0-9A-Z]{16}"
+    - name: "AWS Secret Key"
+      pattern: "[0-9a-zA-Z/+]{40}"
+    - name: "GitHub Token"
+      pattern: "ghp_[0-9a-zA-Z]{36}"
+    - name: "Generic API Key"
+      pattern: "(?i)api[_-]?key['\"]?\\s*[:=]\\s*['\"][0-9a-zA-Z]{32,}['\"]"
+    - name: "Private Key"
+      pattern: "-----BEGIN (RSA |EC |DSA )?PRIVATE KEY-----"
+  
+  # Exclude patterns (false positives)
+  exclude-patterns:
+    - "example"
+    - "test"
+    - "dummy"
+    - "placeholder"
+
+# Docker security policies
+docker-security:
+  # Require non-root user
+  require-non-root: true
+  
+  # Block latest tag
+  block-latest-tag: true
+  
+  # Require specific base images
+  allowed-base-images:
+    - "python:3.12-slim"
+    - "node:20-slim"
+    - "golang:1.22-alpine"
+    - "rust:1.75-slim"
+  
+  # Security best practices
+  best-practices:
+    - "Use specific version tags"
+    - "Run as non-root user"
+    - "Minimize layers"
+    - "Remove package manager cache"
+    - "Use .dockerignore"
+
+# Code security rules
+code-security:
+  # SQL injection prevention
+  sql-injection:
+    enabled: true
+    severity: CRITICAL
+  
+  # XSS prevention
+  xss-prevention:
+    enabled: true
+    severity: HIGH
+  
+  # Hardcoded credentials
+  hardcoded-credentials:
+    enabled: true
+    severity: CRITICAL
+  
+  # Insecure deserialization
+  insecure-deserialization:
+    enabled: true
+    severity: HIGH

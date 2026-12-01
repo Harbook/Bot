@@ -1,0 +1,28 @@
+name: 'Setup Ruby Environment'
+description: 'Sets up Ruby with Bundler caching'
+
+inputs:
+  ruby-version:
+    description: 'Ruby version'
+    required: false
+    default: '3.3'
+  bundler-version:
+    description: 'Bundler version'
+    required: false
+    default: 'latest'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Set up Ruby
+      uses: ruby/setup-ruby@v1
+      with:
+        ruby-version: ${{ inputs.ruby-version }}
+        bundler: ${{ inputs.bundler-version }}
+        bundler-cache: true
+
+    - name: Verify installation
+      shell: bash
+      run: |
+        ruby -v
+        bundle -v

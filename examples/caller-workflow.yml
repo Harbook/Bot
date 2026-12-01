@@ -1,0 +1,65 @@
+# Example: How to call Harbook Bot workflows from your repository
+# Copy this file to .github/workflows/harbook-bot.yml in your repository
+
+name: Harbook Bot Integration
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  # ========================================
+  # Code Quality Check
+  # ========================================
+  code-quality:
+    name: Code Quality
+    uses: Harbook/Harbook-Bot/.github/workflows/code-quality.yml@main
+    with:
+      language: python  # Options: python, javascript, typescript, go, rust
+      python-version: "3.12"
+      # ruff-config-path: "config/ruff.toml"  # Optional: custom config
+    secrets:
+      HARBOOK_APP_ID: ${{ secrets.HARBOOK_APP_ID }}
+      HARBOOK_APP_PRIVATE_KEY: ${{ secrets.HARBOOK_APP_PRIVATE_KEY }}
+
+  # ========================================
+  # Security Scan
+  # ========================================
+  security-scan:
+    name: Security Scan
+    uses: Harbook/Harbook-Bot/.github/workflows/security-scan.yml@main
+    with:
+      dockerfile-path: "Dockerfile"
+      scan-image: true
+      image-name: "my-app"
+      severity: "HIGH,CRITICAL"
+      ignore-unfixed: true
+      exit-code: "1"
+
+  # ========================================
+  # Auto Fix (Optional)
+  # ========================================
+  auto-fix:
+    name: Auto Fix
+    uses: Harbook/Harbook-Bot/.github/workflows/auto-fix.yml@main
+    with:
+      language: python
+      branch-prefix: "harbook-bot/auto-fix"
+      labels: "automated pr, code quality"
+    secrets:
+      HARBOOK_APP_ID: ${{ secrets.HARBOOK_APP_ID }}
+      HARBOOK_APP_PRIVATE_KEY: ${{ secrets.HARBOOK_APP_PRIVATE_KEY }}
+
+  # ========================================
+  # Test Runner
+  # ========================================
+  tests:
+    name: Run Tests
+    uses: Harbook/Harbook-Bot/.github/workflows/test-runner.yml@main
+    with:
+      language: python
+      test-command: "pytest -v tests/"
+      coverage: true
+      python-version: "3.12"

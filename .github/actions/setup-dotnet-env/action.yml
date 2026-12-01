@@ -1,0 +1,24 @@
+name: 'Setup .NET Environment'
+description: 'Sets up .NET SDK with caching'
+
+inputs:
+  dotnet-version:
+    description: '.NET version'
+    required: false
+    default: '8.0.x'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Set up .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: ${{ inputs.dotnet-version }}
+
+    - name: Verify installation
+      shell: bash
+      run: dotnet --info
+
+    - name: Restore dependencies
+      shell: bash
+      run: dotnet restore

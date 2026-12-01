@@ -1,0 +1,187 @@
+name: Dependency Update
+
+on:
+  workflow_call:
+    inputs:
+      package-manager:
+        description: 'Package manager (npm, pip, maven, gradle, cargo, gem, composer)'
+        required: false
+        type: string
+        default: 'npm'
+      update-strategy:
+        description: 'Update strategy (patch, minor, major, all)'
+        required: false
+        type: string
+        default: 'minor'
+      schedule:
+        description: 'Update schedule (daily, weekly, monthly)'
+        required: false
+        type: string
+        default: 'weekly'
+      python-version:
+        description: 'Python version'
+        required: false
+        type: string
+        default: '3.12'
+      node-version:
+        description: 'Node.js version'
+        required: false
+        type: string
+        default: '20'
+    secrets:
+      HARBOOK_APP_ID:
+        required: true
+      HARBOOK_APP_PRIVATE_KEY:
+        required: true
+
+jobs:
+  update-dependencies:
+    name: Update Dependencies
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Generate Harbook Bot Token
+        id: generate-token
+        uses: Harbook/Harbook-Bot/.github/actions/generate-bot-token@main
+        with:
+          app-id: ${{ secrets.HARBOOK_APP_ID }}
+          private-key: ${{ secrets.HARBOOK_APP_PRIVATE_KEY }}
+
+      - name: Set up Git
+        run: |
+          git config --local user.email "harbook-bot@users.noreply.github.com"
+          git config --local user.name "Harbook Bot"
+
+      # Node.js Dependencies
+      - name: Set up Node.js
+        if: inputs.package-manager == 'npm' || inputs.package-manager == 'pnpm' || inputs.package-manager == 'yarn'
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node-version }}
+          cache: ${{ inputs.package-manager }}
+
+      - name: Install dependencies
+        if: inputs.package-manager == 'npm' || inputs.package-manager == 'pnpm' || inputs.package-manager == 'yarn'
+        run: |
+          case "${{ inputs.package-manager }}" in
+            npm) npm ci ;;
+            pnpm) pnpm install --frozen-lockfile ;;
+            yarn) yarn install --frozen-lockfile ;;
+          esac
+
+      - name: Update npm dependencies
+        if: inputs.package-manager == 'npm'
+        run: |
+          case "${{ inputs.update-strategy }}" in
+            patch) npx npm-check-updates --target patch -u && npm install ;;
+            minor) npx npm-check-updates --target minor -u && npm install ;;
+            major) npx npm-check-updates --target latest -u && npm install ;;
+            all) npm update ;;
+          esac
+
+      - name: Update pnpm dependencies
+        if: inputs.package-manager == 'pnpm'
+        run: |
+          case "${{ inputs.update-strategy }}" in
+            patch) pnpm update --recursive ;;
+            minor) pnpm update --recursive ;;
+            major) pnpm update --recursive --latest ;;
+            all) pnpm update --recursive --latest ;;
+          esac
+
+      # Python Dependencies
+      - name: Set up Python
+        if: inputs.package-manager == 'pip'
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ inputs.python-version }}
+          cache: pip
+
+      - name: Install pip-tools
+        if: inputs.package-manager == 'pip'
+        run: pip install pip-tools
+
+      - name: Update Python dependencies
+        if: inputs.package-manager == 'pip'
+        run: |
+          pip-compile --upgrade requirements.in -o requirements.txt
+          if [ -f requirements-dev.in ]; then
+            pip-compile --upgrade requirements-dev.in -o requirements-dev.txt
+          fi
+
+      # Rust Dependencies
+      - name: Set up Rust
+        if: inputs.package-manager == 'cargo'
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Update Rust dependencies
+        if: inputs.package-manager == 'cargo'
+        run: cargo update
+
+      # Ruby Dependencies
+      - name: Set up Ruby
+        if: inputs.package-manager == 'gem'
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+
+      - name: Update Ruby dependencies
+        if: inputs.package-manager == 'gem'
+        run: bundle update
+
+      # PHP Dependencies
+      - name: Set up PHP
+        if: inputs.package-manager == 'composer'
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          tools: composer:v2
+
+      - name: Update PHP dependencies
+        if: inputs.package-manager == 'composer'
+        run: composer update
+
+      # Create Pull Request
+      - name: Check for changes
+        id: check-changes
+        run: |
+          if git diff --quiet; then
+            echo "has_changes=false" >> $GITHUB_OUTPUT
+          else
+            echo "has_changes=true" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Create Pull Request
+        if: steps.check-changes.outputs.has_changes == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ steps.generate-token.outputs.token }}
+          commit-message: "chore: update ${{ inputs.package-manager }} dependencies [Harbook Bot]"
+          committer: "Harbook Bot <harbook-bot@users.noreply.github.com>"
+          author: "Harbook Bot <harbook-bot@users.noreply.github.com>"
+          branch: "harbook-bot/dependency-update-${{ github.run_id }}"
+          delete-branch: true
+          title: "📦 [Harbook Bot] Update ${{ inputs.package-manager }} dependencies"
+          body: |
+            ## Automated Dependency Update
+            
+            Harbook Bot has updated dependencies for this repository.
+            
+            ### Details
+            - Package Manager: ${{ inputs.package-manager }}
+            - Update Strategy: ${{ inputs.update-strategy }}
+            
+            ### Next Steps
+            1. Review the changes
+            2. Run tests locally
+            3. Approve and merge if everything looks good
+            
+            This PR was automatically generated by Harbook Bot.
+          labels: "dependencies, automated pr"

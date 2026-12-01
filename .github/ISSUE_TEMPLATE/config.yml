@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Harbook Documentation
+    url: https://github.com/Harbook/Harbook-Bot/wiki
+    about: Check our documentation for answers
+  - name: Security Issues
+    url: https://github.com/Harbook/Harbook-Bot/security/advisories/new
+    about: Please report security vulnerabilities privately

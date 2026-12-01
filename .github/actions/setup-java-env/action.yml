@@ -1,0 +1,35 @@
+name: 'Setup Java Environment'
+description: 'Sets up Java with Maven/Gradle caching'
+
+inputs:
+  java-version:
+    description: 'Java version'
+    required: false
+    default: '21'
+  distribution:
+    description: 'JDK distribution (temurin, zulu, corretto)'
+    required: false
+    default: 'temurin'
+  build-tool:
+    description: 'Build tool (maven, gradle)'
+    required: false
+    default: 'maven'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Set up JDK
+      uses: actions/setup-java@v4
+      with:
+        java-version: ${{ inputs.java-version }}
+        distribution: ${{ inputs.distribution }}
+        cache: ${{ inputs.build-tool }}
+
+    - name: Verify installation
+      shell: bash
+      run: |
+        java -version
+        case "${{ inputs.build-tool }}" in
+          maven) mvn -version ;;
+          gradle) gradle -version ;;
+        esac

@@ -1,0 +1,30 @@
+name: 'Setup Rust Environment'
+description: 'Sets up Rust with cargo caching'
+
+inputs:
+  toolchain:
+    description: 'Rust toolchain (stable, beta, nightly)'
+    required: false
+    default: 'stable'
+  components:
+    description: 'Components to install (comma-separated)'
+    required: false
+    default: 'rustfmt,clippy'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Set up Rust
+      uses: dtolnay/rust-toolchain@stable
+      with:
+        toolchain: ${{ inputs.toolchain }}
+        components: ${{ inputs.components }}
+
+    - name: Cache cargo
+      uses: Swatinem/rust-cache@v2
+
+    - name: Verify installation
+      shell: bash
+      run: |
+        rustc --version
+        cargo --version

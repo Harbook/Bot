@@ -1,0 +1,189 @@
+name: Auto Fix
+
+on:
+  workflow_call:
+    inputs:
+      language:
+        description: 'Programming language (python, javascript, typescript, go, rust)'
+        required: false
+        type: string
+        default: 'python'
+      branch-prefix:
+        description: 'Prefix for auto-fix branches'
+        required: false
+        type: string
+        default: 'harbook-bot/auto-fix'
+      labels:
+        description: 'PR labels (comma-separated)'
+        required: false
+        type: string
+        default: 'automated pr, code quality'
+      python-version:
+        description: 'Python version'
+        required: false
+        type: string
+        default: '3.12'
+      node-version:
+        description: 'Node.js version'
+        required: false
+        type: string
+        default: '20'
+    secrets:
+      HARBOOK_APP_ID:
+        required: true
+      HARBOOK_APP_PRIVATE_KEY:
+        required: true
+
+jobs:
+  auto-fix:
+    name: Auto Fix - ${{ inputs.language }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Generate Harbook Bot Token
+        id: generate-token
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ secrets.HARBOOK_APP_ID }}
+          private-key: ${{ secrets.HARBOOK_APP_PRIVATE_KEY }}
+
+      # Python Auto Fix
+      - name: Set up Python
+        if: inputs.language == 'python'
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ inputs.python-version }}
+          cache: pip
+
+      - name: Install Python Dependencies
+        if: inputs.language == 'python'
+        run: |
+          python -m pip install --upgrade pip
+          pip install ruff
+
+      - name: Check for Python Issues
+        if: inputs.language == 'python'
+        id: python-check
+        run: |
+          if ruff check . || ruff format --check .; then
+            echo "has_issues=false" >> $GITHUB_OUTPUT
+          else
+            echo "has_issues=true" >> $GITHUB_OUTPUT
+          fi
+        continue-on-error: true
+
+      - name: Run Python Auto Fix
+        if: inputs.language == 'python' && steps.python-check.outputs.has_issues == 'true'
+        run: |
+          ruff check --fix .
+          ruff format .
+
+      # JavaScript/TypeScript Auto Fix
+      - name: Set up Node.js
+        if: inputs.language == 'javascript' || inputs.language == 'typescript'
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ inputs.node-version }}
+          cache: 'npm'
+
+      - name: Install Node.js Dependencies
+        if: inputs.language == 'javascript' || inputs.language == 'typescript'
+        run: npm ci
+
+      - name: Check for Node.js Issues
+        if: inputs.language == 'javascript' || inputs.language == 'typescript'
+        id: node-check
+        run: |
+          if npm run lint && npm run format:check; then
+            echo "has_issues=false" >> $GITHUB_OUTPUT
+          else
+            echo "has_issues=true" >> $GITHUB_OUTPUT
+          fi
+        continue-on-error: true
+
+      - name: Run Node.js Auto Fix
+        if: (inputs.language == 'javascript' || inputs.language == 'typescript') && steps.node-check.outputs.has_issues == 'true'
+        run: |
+          npm run lint:fix || true
+          npm run format || true
+
+      # Go Auto Fix
+      - name: Set up Go
+        if: inputs.language == 'go'
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+
+      - name: Check for Go Issues
+        if: inputs.language == 'go'
+        id: go-check
+        run: |
+          if [ "$(gofmt -l . | wc -l)" -gt 0 ]; then
+            echo "has_issues=true" >> $GITHUB_OUTPUT
+          else
+            echo "has_issues=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Run Go Auto Fix
+        if: inputs.language == 'go' && steps.go-check.outputs.has_issues == 'true'
+        run: gofmt -w .
+
+      # Rust Auto Fix
+      - name: Set up Rust
+        if: inputs.language == 'rust'
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+
+      - name: Check for Rust Issues
+        if: inputs.language == 'rust'
+        id: rust-check
+        run: |
+          if cargo fmt -- --check; then
+            echo "has_issues=false" >> $GITHUB_OUTPUT
+          else
+            echo "has_issues=true" >> $GITHUB_OUTPUT
+          fi
+        continue-on-error: true
+
+      - name: Run Rust Auto Fix
+        if: inputs.language == 'rust' && steps.rust-check.outputs.has_issues == 'true'
+        run: cargo fmt
+
+      # Create Pull Request
+      - name: Create Auto-Fix Pull Request
+        if: |
+          (inputs.language == 'python' && steps.python-check.outputs.has_issues == 'true') ||
+          ((inputs.language == 'javascript' || inputs.language == 'typescript') && steps.node-check.outputs.has_issues == 'true') ||
+          (inputs.language == 'go' && steps.go-check.outputs.has_issues == 'true') ||
+          (inputs.language == 'rust' && steps.rust-check.outputs.has_issues == 'true')
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ steps.generate-token.outputs.token }}
+          commit-message: "chore: auto-fix code quality issues [Harbook Bot]"
+          committer: "Harbook Bot <harbook-bot@users.noreply.github.com>"
+          author: "Harbook Bot <harbook-bot@users.noreply.github.com>"
+          branch: ${{ inputs.branch-prefix }}-${{ github.run_id }}
+          delete-branch: true
+          title: "🤖 [Harbook Bot] Auto-fix code quality issues"
+          body: |
+            ## Automated Code Quality Fixes
+            
+            Harbook Bot detected and fixed code quality issues in this repository.
+            
+            ### Changes Made
+            - Applied automatic linting fixes
+            - Applied automatic formatting
+            
+            ### Tools Used
+            - Language: ${{ inputs.language }}
+            - Auto-fix enabled
+            
+            Please review the changes and approve if they look correct.
+          labels: ${{ inputs.labels }}

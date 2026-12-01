@@ -1,0 +1,129 @@
+name: 'Send Notification'
+description: 'Sends notifications to Slack, Discord, or Email'
+
+inputs:
+  channel:
+    description: 'Notification channel (slack, discord, email)'
+    required: true
+  status:
+    description: 'Status (success, failure, warning)'
+    required: true
+  title:
+    description: 'Notification title'
+    required: true
+  message:
+    description: 'Notification message'
+    required: true
+  webhook-url:
+    description: 'Webhook URL for Slack/Discord'
+    required: false
+  email-to:
+    description: 'Email recipients (comma-separated)'
+    required: false
+  repository:
+    description: 'Repository name'
+    required: false
+    default: ${{ github.repository }}
+  workflow:
+    description: 'Workflow name'
+    required: false
+    default: ${{ github.workflow }}
+  run-id:
+    description: 'Workflow run ID'
+    required: false
+    default: ${{ github.run_id }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Send Slack Notification
+      if: inputs.channel == 'slack' && inputs.webhook-url != ''
+      uses: slackapi/slack-github-action@v1.26.0
+      with:
+        payload: |
+          {
+            "text": "${{ inputs.title }}",
+            "blocks": [
+              {
+                "type": "header",
+                "text": {
+                  "type": "plain_text",
+                  "text": "${{ inputs.status == 'success' && '✅' || inputs.status == 'failure' && '❌' || '⚠️' }} ${{ inputs.title }}"
+                }
+              },
+              {
+                "type": "section",
+                "text": {
+                  "type": "mrkdwn",
+                  "text": "${{ inputs.message }}"
+                }
+              },
+              {
+                "type": "section",
+                "fields": [
+                  {"type": "mrkdwn", "text": "*Repository:*\n${{ inputs.repository }}"},
+                  {"type": "mrkdwn", "text": "*Workflow:*\n${{ inputs.workflow }}"},
+                  {"type": "mrkdwn", "text": "*Status:*\n${{ inputs.status }}"}
+                ]
+              },
+              {
+                "type": "actions",
+                "elements": [
+                  {
+                    "type": "button",
+                    "text": {"type": "plain_text", "text": "View Run"},
+                    "url": "https://github.com/${{ inputs.repository }}/actions/runs/${{ inputs.run-id }}"
+                  }
+                ]
+              }
+            ]
+          }
+      env:
+        SLACK_WEBHOOK_URL: ${{ inputs.webhook-url }}
+        SLACK_WEBHOOK_TYPE: INCOMING_WEBHOOK
+
+    - name: Send Discord Notification
+      if: inputs.channel == 'discord' && inputs.webhook-url != ''
+      shell: bash
+      run: |
+        COLOR=$(case "${{ inputs.status }}" in
+          success) echo "3066993" ;;
+          failure) echo "15158332" ;;
+          *) echo "15105570" ;;
+        esac)
+        
+        curl -H "Content-Type: application/json" \
+          -d "{
+            \"embeds\": [{
+              \"title\": \"${{ inputs.title }}\",
+              \"description\": \"${{ inputs.message }}\",
+              \"color\": $COLOR,
+              \"fields\": [
+                {\"name\": \"Repository\", \"value\": \"${{ inputs.repository }}\", \"inline\": true},
+                {\"name\": \"Workflow\", \"value\": \"${{ inputs.workflow }}\", \"inline\": true},
+                {\"name\": \"Status\", \"value\": \"${{ inputs.status }}\", \"inline\": true}
+              ],
+              \"url\": \"https://github.com/${{ inputs.repository }}/actions/runs/${{ inputs.run-id }}\"
+            }]
+          }" \
+          "${{ inputs.webhook-url }}"
+
+    - name: Send Email Notification
+      if: inputs.channel == 'email' && inputs.email-to != ''
+      uses: dawidd6/action-send-mail@v3
+      with:
+        server_address: ${{ secrets.SMTP_SERVER }}
+        server_port: ${{ secrets.SMTP_PORT }}
+        username: ${{ secrets.SMTP_USERNAME }}
+        password: ${{ secrets.SMTP_PASSWORD }}
+        subject: "[${{ inputs.status }}] ${{ inputs.title }}"
+        to: ${{ inputs.email-to }}
+        from: Harbook Bot
+        body: |
+          ${{ inputs.message }}
+          
+          Repository: ${{ inputs.repository }}
+          Workflow: ${{ inputs.workflow }}
+          Status: ${{ inputs.status }}
+          
+          View run: https://github.com/${{ inputs.repository }}/actions/runs/${{ inputs.run-id }}

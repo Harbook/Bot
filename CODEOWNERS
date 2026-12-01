@@ -1,0 +1,23 @@
+# Default owners for everything in the repo
+* @Harbook/engineering
+
+# Bot workflows
+/.github/workflows/ @Harbook/platform-team
+/.github/actions/ @Harbook/platform-team
+
+# Configuration files
+/config/ @Harbook/platform-team
+
+# Documentation
+/docs/ @Harbook/docs-team
+/README.md @Harbook/docs-team
+/USAGE.md @Harbook/docs-team
+
+# Security-related files
+/SECURITY.md @Harbook/security-team
+/config/security-rules.yaml @Harbook/security-team
+
+# Templates
+/templates/ @Harbook/platform-team
+/.github/ISSUE_TEMPLATE/ @Harbook/platform-team
+/.github/PULL_REQUEST_TEMPLATE/ @Harbook/platform-team

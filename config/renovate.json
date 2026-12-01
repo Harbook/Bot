@@ -1,0 +1,66 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:base",
+    ":semanticCommits",
+    ":automergeDigest",
+    ":automergePatch",
+    ":prHourlyLimit4",
+    ":prConcurrentLimit10"
+  ],
+  "labels": ["dependencies", "automated pr"],
+  "assignees": ["@Harbook/engineering"],
+  "reviewers": ["@Harbook/platform-team"],
+  "timezone": "Africa/Cairo",
+  "schedule": ["before 6am on sunday"],
+  "packageRules": [
+    {
+      "description": "Group all non-major updates",
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "all non-major dependencies",
+      "groupSlug": "all-minor-patch"
+    },
+    {
+      "description": "Automerge patch updates",
+      "matchUpdateTypes": ["patch"],
+      "automerge": true,
+      "automergeType": "pr"
+    },
+    {
+      "description": "Group Python dependencies",
+      "matchManagers": ["pip_requirements", "pip_setup", "poetry"],
+      "groupName": "python dependencies"
+    },
+    {
+      "description": "Group Node.js dependencies",
+      "matchManagers": ["npm", "yarn", "pnpm"],
+      "groupName": "node dependencies"
+    },
+    {
+      "description": "Group GitHub Actions",
+      "matchManagers": ["github-actions"],
+      "groupName": "github actions"
+    },
+    {
+      "description": "Group Docker dependencies",
+      "matchManagers": ["dockerfile", "docker-compose"],
+      "groupName": "docker dependencies"
+    },
+    {
+      "description": "Disable major updates for stability",
+      "matchUpdateTypes": ["major"],
+      "automerge": false,
+      "assignAutomerge": false
+    }
+  ],
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "labels": ["security", "dependencies"],
+    "assignees": ["@Harbook/security-team"]
+  },
+  "osvVulnerabilityAlerts": true,
+  "dependencyDashboard": true,
+  "dependencyDashboardTitle": "Dependency Dashboard",
+  "dependencyDashboardLabels": ["dependencies", "dashboard"],
+  "dependencyDashboardAutoclose": false
+}
